@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>OmniFormula - Science & Math Pocket Engine</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- KaTeX for ultra-fast, offline-friendly LaTeX rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      touch-action: manipulation;
+    }
+    code, .formula-font, .katex {
+      font-family: 'Fira Code', monospace !important;
+    }
+    .katex-display {
+      margin: 0.35em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
+    }
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    /* Android safe areas */
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    /* Micro animations */
+    .tab-active {
+      box-shadow: 0 4px 14px -2px rgba(99, 102, 241, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 flex flex-col h-screen overflow-hidden antialiased transition-colors duration-200">
+
+  <!-- ================= TOP APP HEADER ================= -->
+  <header class="safe-top bg-slate-900/90 backdrop-blur-md border-b border-slate-800 z-30 shrink-0 px-4 py-2.5 flex items-center justify-between shadow-md">
+    <div class="flex items-center space-x-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+        <i class="fa-solid fa-square-root-variable text-base"></i>
+      </div>
+      <div>
+        <h1 class="font-extrabold text-sm tracking-tight leading-none flex items-center gap-1.5 text-slate-50">
+          <span>OmniFormula</span>
+          <span class="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">Pocket Pro</span>
+        </h1>
+        <p class="text-[11px] text-slate-400 font-medium">Physics • Math • Chemistry • Engine</p>
+      </div>
+    </div>
+
+    <!-- Quick action buttons -->
+    <div class="flex items-center space-x-1.5">
+      <!-- Search focus toggle (mobile quick) -->
+      <button id="searchBarToggleBtn" title="Search Formula" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center border border-slate-700/60 active:scale-95 transition">
+        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+      </button>
+      <!-- Bookmarks filter toggle -->
+      <button id="bookmarkFilterBtn" title="Show Bookmarked" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 flex items-center justify-center border border-slate-700/60 active:scale-95 transition">
+        <i class="fa-regular fa-star text-xs" id="bookmarkFilterIcon"></i>
+      </button>
+      <!-- APK / Export instructions -->
+      <button id="apkModalBtn" title="Build APK" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 flex items-center justify-center border border-slate-700/60 active:scale-95 transition">
+        <i class="fa-brands fa-android text-xs"></i>
+      </button>
+      <!-- Dark / Light Theme Toggle -->
+      <button id="themeToggleBtn" title="Toggle Theme" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 flex items-center justify-center border border-slate-700/60 active:scale-95 transition">
+        <i class="fa-solid fa-moon text-xs"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= SEARCH BAR & QUICK FILTERS ================= -->
+  <div id="searchContainer" class="bg-slate-900 border-b border-slate-800/80 px-3 py-2 shrink-0">
+    <div class="relative flex items-center">
+      <i class="fa-solid fa-magnifying-glass absolute left-3 text-slate-400 text-xs pointer-events-none"></i>
+      <input type="text" id="omniSearch" placeholder="Search any formula, trick, law, reaction, or constant (e.g., Snell, sec, p-block, Markovnikov)..." 
+        class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-8 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition">
+      <button id="clearSearchBtn" class="hidden absolute right-2.5 text-slate-500 hover:text-slate-300 text-xs">
+        <i class="fa-solid fa-circle-xmark"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= PRIMARY SUBJECT TABS ================= -->
+  <nav class="bg-slate-900/70 border-b border-slate-800 px-3 py-1.5 flex items-center gap-1.5 shrink-0 overflow-x-auto select-none scrollbar-none">
+    <button data-subject="physics" class="subj-tab flex-1 min-w-[90px] py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-indigo-600 text-white tab-active">
+      <i class="fa-solid fa-atom text-xs"></i>
+      <span>Physics</span>
+    </button>
+    <button data-subject="math" class="subj-tab flex-1 min-w-[90px] py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800">
+      <i class="fa-solid fa-infinity text-xs"></i>
+      <span>Mathematics</span>
+    </button>
+    <button data-subject="chemistry" class="subj-tab flex-1 min-w-[90px] py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800">
+      <i class="fa-solid fa-flask text-xs"></i>
+      <span>Chemistry</span>
+    </button>
+    <button data-subject="sandbox" class="subj-tab flex-1 min-w-[110px] py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800">
+      <i class="fa-solid fa-cubes text-xs text-amber-400"></i>
+      <span>Live Sandbox</span>
+    </button>
+  </nav>
+
+  <!-- ================= SUB-CATEGORY / CHAPTER PILLS ================= -->
+  <div id="subCategoryBar" class="bg-slate-950/80 border-b border-slate-800/60 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0 select-none scrollbar-none">
+    <!-- Populated dynamically via JS -->
+  </div>
+
+  <!-- ================= MAIN SCROLLABLE CONTENT AREA ================= -->
+  <main class="flex-1 overflow-y-auto safe-bottom p-3 space-y-4" id="mainContainer">
+    <!-- Content Cards Render Here -->
+  </main>
+
+  <!-- ================= LIVE VISUAL SANDBOX SECTION (HIDDEN BY DEFAULT UNTIL TAB CLICKED) ================= -->
+  <div id="sandboxView" class="hidden flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    <!-- Canvas Simulation Stage -->
+    <div class="flex-1 flex flex-col relative bg-slate-950 min-h-[48vh] lg:min-h-0 border-b lg:border-b-0 lg:border-r border-slate-800">
+      <div class="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none z-10">
+        <div class="flex items-center gap-1.5 pointer-events-auto bg-slate-900/90 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-700/60 shadow">
+          <button id="sbPlayPauseBtn" class="w-7 h-7 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center">
+            <i class="fa-solid fa-pause text-xs" id="sbPlayIcon"></i>
+          </button>
+          <button id="sbResetBtn" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+            <i class="fa-solid fa-rotate-left text-xs"></i>
+          </button>
+        </div>
+        <div class="pointer-events-auto bg-slate-900/90 backdrop-blur-md px-3 py-1 rounded-xl border border-slate-700/60 text-xs font-mono text-indigo-400" id="sbStatsBadge">
+          Simulating
+        </div>
+      </div>
+      <canvas id="sandboxCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+    </div>
+    <!-- Sandbox Controls Drawer -->
+    <div class="w-full lg:w-[380px] bg-slate-900/95 flex flex-col p-3 overflow-y-auto shrink-0">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400" id="sbTopicBadge">Physics Demo</span>
+        <select id="sbModelSelect" class="bg-slate-950 text-xs text-slate-200 border border-slate-800 rounded-lg px-2 py-1 focus:outline-none">
+          <option value="projectile">Projectile Motion (v, θ, g)</option>
+          <option value="snell">Snell's Law & TIR (n₁, n₂)</option>
+          <option value="gas">Ideal Gas Law (PV = nRT)</option>
+          <option value="trigCircle">Trigonometric Unit Circle</option>
+        </select>
+      </div>
+      <h3 id="sbModelTitle" class="text-sm font-bold text-white mb-1">Projectile Mechanics</h3>
+      <p id="sbModelDesc" class="text-xs text-slate-400 mb-3">Real-time dynamic integration of ballistics, kinetic angles, and gravity.</p>
+      
+      <div id="sbFormulaCard" class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 mb-3 text-xs formula-font text-indigo-300">
+        <!-- Rendered LaTeX formula -->
+      </div>
+      <div id="sbSlidersList" class="space-y-2 mb-3">
+        <!-- Dynamic sliders -->
+      </div>
+      <div id="sbMetricsOutput" class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80 text-xs font-mono space-y-1 text-slate-300">
+        <!-- Live output metrics -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ANDROID APK PACKAGING MODAL ================= -->
+  <div id="apkExportModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button id="closeApkModalBtn" class="absolute top-4 right-4 w-7 h-7 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+        <i class="fa-solid fa-xmark text-xs"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+          <i class="fa-brands fa-android text-2xl"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">Export to Android APK</h3>
+          <p class="text-xs text-slate-400">Offline Standalone Formula App via GitHub / Capacitor</p>
+        </div>
+      </div>
+
+      <div class="space-y-3.5 text-xs text-slate-300 leading-relaxed">
+        <p>
+          This app is built as a lightweight, zero-dependency progressive web app (PWA) ready to compile directly into a native Android APK:
+        </p>
+
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-[11px] space-y-1.5 text-indigo-300">
+          <div class="text-slate-400 font-bold"># Step 1: Initialize Android container</div>
+          <div class="text-white">npm init @capacitor/app omni-formula</div>
+          <div class="text-slate-400 font-bold"># Step 2: Save this single index.html file into www/ or public/</div>
+          <div class="text-slate-400 font-bold"># Step 3: Add Android platform and build</div>
+          <div class="text-white">npx cap add android</div>
+          <div class="text-white">npx cap open android</div>
+          <div class="text-emerald-400"># In Android Studio: Build &gt; Build Bundle(s) / APK(s) &gt; Build APK(s)</div>
+        </div>
+
+        <div class="bg-indigo-950/40 border border-indigo-800/60 rounded-xl p-3 space-y-1">
+          <div class="font-bold text-indigo-300 flex items-center gap-1.5">
+            <i class="fa-brands fa-github text-sm"></i>
+            <span>GitHub Actions Automated APK Release</span>
+          </div>
+          <p class="text-slate-400 text-[11px]">
+            Add a simple <code>.github/workflows/android.yml</code> action that triggers on <code>git push --tags</code>. It compiles the Gradle project and uploads the signed <code>OmniFormula.apk</code> directly into your GitHub Releases tab!
+          </p>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button id="dismissApkModal" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-lg transition text-xs">
+            Close Guide
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 border border-indigo-500/60 text-slate-100 px-4 py-1.5 rounded-full text-xs font-medium shadow-2xl flex items-center gap-2 pointer-events-none opacity-0 transition-opacity duration-300 z-50">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg">Formula copied!</span>
+  </div>
+
+  <!-- ================= COMPREHENSIVE FORMULA DATA STORE ================= -->
+  <script>
+    /**
+     * Master Formula Database:
+     * Contains comprehensive formulas, short tricks, exceptions, mnemonics,
+     * and live calculators across Physics, Mathematics, and Chemistry.
+     */
+    const MASTER_DATA = {
+      // =========================================================================
+      // 1. PHYSICS
+      // =========================================================================
+      physics: [
+        {
+          id: 'p_mech',
+          category: 'mechanics',
+          subName: 'Mechanics',
+          icon: 'fa-solid fa-baseball',
+          title: 'Kinematics & Dynamics Core',
+          desc: 'Linear motion, projectile mechanics, circular motion, work-energy, and momentum.',
+          formulas: [
+            { name: 'Equations of Motion (Constant a)', latex: 'v = u + at, \\quad s = ut + \\frac{1}{2}at^2, \\quad v^2 = u^2 + 2as' },
+            { name: 'Displacement in nth second', latex: 'S_n = u + \\frac{a}{2}(2n - 1)' },
+            { name: 'Projectile Trajectory & Range', latex: 'y = x\\tan\\theta - \\frac{gx^2}{2u^2\\cos^2\\theta}, \\quad R = \\frac{u^2\\sin 2\\theta}{g}, \\quad H_{\\max} = \\frac{u^2\\sin^2\\theta}{2g}' },
+            { name: 'Centripetal Force & Banking Angle', latex: 'a_c = \\frac{v^2}{r} = \\omega^2 r, \\quad \\tan\\theta = \\frac{v^2}{rg}' },
+            { name: 'Work-Energy Theorem', latex: 'W_{\\text{net}} = \\Delta K = \\frac{1}{2}m v_f^2 - \\frac{1}{2}m v_i^2' },
+            { name: 'Moment of Inertia (Key Bodies)', latex: 'I_{\\text{ring}} = MR^2, \\quad I_{\\text{disc}} = \\frac{1}{2}MR^2, \\quad I_{\\text{sphere}} = \\frac{2}{5}MR^2' }
+          ],
+          tricks: [
+            'Max projectile range occurs at θ = 45°. If angles are complementary (θ and 90° - θ), horizontal ranges are strictly equal: R₁ = R₂.',
+            'For two bodies of masses m₁ and m₂ having the same momentum: Kinetic Energy is inversely proportional to mass (K ∝ 1/m). Lighter body has higher KE!'
+          ],
+          calculator: {
+            title: 'Projectile Range Calculator',
+            inputs: [
+              { id: 'p_u', label: 'Speed u (m/s)', val: 20 },
+              { id: 'p_ang', label: 'Angle θ (°)', val: 45 }
+            ],
+            calc: (vals) => {
+              const u = vals.p_u;
+              const rad = (vals.p_ang * Math.PI) / 180;
+              const g = 9.81;
+              const R = (u * u * Math.sin(2 * rad)) / g;
+              const H = (u * u * Math.sin(rad) * Math.sin(rad)) / (2 * g);
+              const T = (2 * u * Math.sin(rad)) / g;
+              return `Range: ${R.toFixed(2)} m | Peak: ${H.toFixed(2)} m | Time: ${T.toFixed(2)} s`;
+            }
+          }
+        },
+        {
+          id: 'p_thermo',
+          category: 'thermodynamics',
+          subName: 'Thermodynamics & KTG',
+          icon: 'fa-solid fa-temperature-three-quarters',
+          title: 'Thermal Physics & Kinetic Theory',
+          desc: 'Gas laws, thermodynamic processes, heat engines, and entropy relations.',
+          formulas: [
+            { name: 'First Law of Thermodynamics', latex: '\\Delta Q = \\Delta U + \\Delta W, \\quad dW = P\\,dV' },
+            { name: 'Internal Energy & Work in Polytropic Process', latex: '\\Delta U = n C_v \\Delta T, \\quad W = \\frac{P_1 V_1 - P_2 V_2}{\\gamma - 1}' },
+            { name: 'Adiabatic Relation', latex: 'P V^\\gamma = \\text{const}, \\quad T V^{\\gamma - 1} = \\text{const}, \\quad \\gamma = \\frac{C_p}{C_v} = 1 + \\frac{2}{f}' },
+            { name: 'Root-Mean-Square & Average Speed', latex: 'v_{\\text{rms}} = \\sqrt{\\frac{3RT}{M}}, \\quad v_{\\text{avg}} = \\sqrt{\\frac{8RT}{\\pi M}}, \\quad v_{\\text{mp}} = \\sqrt{\\frac{2RT}{M}}' },
+            { name: 'Carnot Engine Efficiency', latex: '\\eta = 1 - \\frac{T_C}{T_H} = \\frac{W}{Q_H}' }
+          ],
+          tricks: [
+            'Speed relation mnemonic: "RAM" -> v_rms > v_avg > v_most_probable (Ratio is √3 : √(8/π) : √2 ≈ 1.73 : 1.60 : 1.41).',
+            'For cyclic processes, ΔU_cycle = 0, so Q_net = W_net (area enclosed by P-V loop).'
+          ],
+          calculator: {
+            title: 'Ideal Gas State Calculator (P = nRT / V)',
+            inputs: [
+              { id: 't_n', label: 'Moles (n)', val: 1 },
+              { id: 't_t', label: 'Temp T (K)', val: 300 },
+              { id: 't_v', label: 'Volume V (m³)', val: 0.024 }
+            ],
+            calc: (vals) => {
+              const R = 8.314;
+              const P = (vals.t_n * R * vals.t_t) / vals.t_v;
+              const atm = P / 101325;
+              return `Pressure: ${(P / 1000).toFixed(2)} kPa (${atm.toFixed(2)} atm)`;
+            }
+          }
+        },
+        {
+          id: 'p_optics',
+          category: 'optics',
+          subName: 'Ray & Wave Optics',
+          icon: 'fa-solid fa-eye',
+          title: 'Geometrical & Physical Optics',
+          desc: "Reflection, refraction, lens maker's formula, prisms, interference, and diffraction.",
+          formulas: [
+            { name: 'Mirror & Thin Lens Formulas', latex: '\\frac{1}{f} = \\frac{1}{v} + \\frac{1}{u} \\; (\\text{Mirror}), \\quad \\frac{1}{f} = \\frac{1}{v} - \\frac{1}{u} \\; (\\text{Lens})' },
+            { name: "Lens Maker's Equation", latex: '\\frac{1}{f} = (\\mu - 1)\\left(\\frac{1}{R_1} - \\frac{1}{R_2}\\right)' },
+            { name: "Snell's Law & Critical Angle", latex: 'n_1\\sin\\theta_1 = n_2\\sin\\theta_2, \\quad \\sin\\theta_c = \\frac{n_2}{n_1} \\; (n_1 > n_2)' },
+            { name: 'Prism Formula', latex: '\\mu = \\frac{\\sin\\left(\\frac{A + \\delta_m}{2}\\right)}{\\sin\\left(\\frac{A}{2}\\right)}' },
+            { name: "Young's Double Slit Fringe Width", latex: '\\beta = \\frac{\\lambda D}{d}, \\quad y_n = \\frac{n \\lambda D}{d} \\; (\\text{Bright})' }
+          ],
+          tricks: [
+            'Cutting a convex lens vertically in two halves leaves focal length unchanged (f\' = f), but intensity halves (I/2).',
+            'Cutting a lens horizontally doubles focal length of each half (f\' = 2f).'
+          ],
+          calculator: {
+            title: 'Critical Angle & Snell Calculator',
+            inputs: [
+              { id: 'op_n1', label: 'Core Index (n₁)', val: 1.5 },
+              { id: 'op_n2', label: 'Clad Index (n₂)', val: 1.0 }
+            ],
+            calc: (vals) => {
+              if (vals.op_n1 <= vals.op_n2) return 'TIR not possible (Requires n₁ > n₂)';
+              const thetaC = Math.asin(vals.op_n2 / vals.op_n1) * (180 / Math.PI);
+              return `Critical Angle θ_c = ${thetaC.toFixed(2)}°`;
+            }
+          }
+        },
+        {
+          id: 'p_electro',
+          category: 'electrostatics',
+          subName: 'Electrostatics & Current',
+          icon: 'fa-solid fa-bolt',
+          title: 'Charges, Fields & Direct Current',
+          desc: "Coulomb's law, Gauss's law, capacitance, Ohm's law, and Kirchhoff's rules.",
+          formulas: [
+            { name: "Coulomb's Law & Electric Field", latex: 'F = \\frac{1}{4\\pi\\varepsilon_0}\\frac{q_1 q_2}{r^2}, \\quad E = \\frac{F}{q} = -\\frac{dV}{dr}' },
+            { name: 'Dipole Moment & Torque', latex: '\\vec{p} = q(2\\vec{a}), \\quad \\vec{\\tau} = \\vec{p} \\times \\vec{E}, \\quad U = -\\vec{p}\\cdot\\vec{E}' },
+            { name: 'Capacitance of Parallel Plate', latex: 'C = \\frac{\\varepsilon_0 A}{d}, \\quad C_{\\text{medium}} = K\\frac{\\varepsilon_0 A}{d}, \\quad U = \\frac{1}{2}CV^2' },
+            { name: 'Drift Velocity & Current Density', latex: 'I = n e A v_d, \\quad v_d = \\frac{e E \\tau}{m}, \\quad J = \\sigma E' },
+            { name: 'Wheatstone Bridge Balance', latex: '\\frac{P}{Q} = \\frac{R}{S} \\implies I_G = 0' }
+          ],
+          tricks: [
+            'Battery connected: Voltage V stays constant when dielectric inserted (C increases by K, Q increases by K).',
+            'Battery disconnected: Charge Q stays constant (V decreases by 1/K, Energy decreases by 1/K).'
+          ],
+          calculator: {
+            title: 'Parallel-Plate Capacitor',
+            inputs: [
+              { id: 'c_area', label: 'Area A (cm²)', val: 100 },
+              { id: 'c_d', label: 'Distance d (mm)', val: 1 },
+              { id: 'c_k', label: 'Dielectric K', val: 1 }
+            ],
+            calc: (vals) => {
+              const eps0 = 8.854e-12;
+              const A = vals.c_area * 1e-4;
+              const d = vals.c_d * 1e-3;
+              const C = (vals.c_k * eps0 * A) / d;
+              return `Capacitance C = ${(C * 1e12).toFixed(2)} pF`;
+            }
+          }
+        },
+        {
+          id: 'p_mag',
+          category: 'electromagnetism',
+          subName: 'Electromagnetism & Induction',
+          icon: 'fa-solid fa-magnet',
+          title: 'Magnetic Fields, Lorentz Force & EMI',
+          desc: 'Biot-Savart law, Ampere circuital law, Faraday induction, and AC circuits.',
+          formulas: [
+            { name: 'Lorentz Force', latex: '\\vec{F} = q(\\vec{E} + \\vec{v}\\times\\vec{B})' },
+            { name: 'Biot-Savart & Wire Field', latex: 'd\\vec{B} = \\frac{\\mu_0}{4\\pi}\\frac{I d\\vec{l}\\times\\hat{r}}{r^2}, \\quad B_{\\text{wire}} = \\frac{\\mu_0 I}{2\\pi d}' },
+            { name: 'Circular Coil Center & Axis', latex: 'B_{\\text{center}} = \\frac{\\mu_0 N I}{2R}, \\quad B_{\\text{axis}} = \\frac{\\mu_0 N I R^2}{2(R^2 + x^2)^{3/2}}' },
+            { name: "Faraday's & Lenz's Law", latex: '\\mathcal{E} = -\\frac{d\\Phi_B}{dt} = -L\\frac{dI}{dt}, \\quad \\Phi_B = \\vec{B}\\cdot\\vec{A}' },
+            { name: 'LCR Circuit Impedance & Resonance', latex: 'Z = \\sqrt{R^2 + (X_L - X_C)^2}, \\quad f_0 = \\frac{1}{2\\pi\\sqrt{LC}}' }
+          ],
+          tricks: [
+            'At resonance in series LCR: Impedance is minimum (Z = R), current is maximum, and power factor cos φ = 1.',
+            'Magnetic field does ZERO work on a free moving charge because magnetic force is always perpendicular to velocity!'
+          ],
+          calculator: {
+            title: 'LCR Resonant Frequency',
+            inputs: [
+              { id: 'lcr_l', label: 'Inductance L (mH)', val: 10 },
+              { id: 'lcr_c', label: 'Capacitance C (μF)', val: 10 }
+            ],
+            calc: (vals) => {
+              const L = vals.lcr_l * 1e-3;
+              const C = vals.lcr_c * 1e-6;
+              const f0 = 1 / (2 * Math.PI * Math.sqrt(L * C));
+              return `Resonance f₀ = ${f0.toFixed(1)} Hz (${(f0 / 1000).toFixed(2)} kHz)`;
+            }
+          }
+        },
+        {
+          id: 'p_modern',
+          category: 'modern_physics',
+          subName: 'Modern Physics',
+          icon: 'fa-solid fa-radiation',
+          title: 'Quantum, Atoms & Nuclei',
+          desc: "Photoelectric effect, Bohr atom model, de Broglie wavelength, and radioactive decay.",
+          formulas: [
+            { name: 'Photoelectric Equation', latex: 'E = h\\nu = \\Phi_0 + K_{\\max} = h\\nu_0 + e V_0' },
+            { name: 'de Broglie Wavelength', latex: '\\lambda = \\frac{h}{p} = \\frac{h}{mv} = \\frac{h}{\\sqrt{2mE_k}} = \\frac{12.27}{\\sqrt{V}}\\text{ Å (for } e^-)' },
+            { name: 'Bohr Radius & Energy Levels', latex: 'r_n = 0.529 \\frac{n^2}{Z} \\text{ Å}, \\quad E_n = -13.6 \\frac{Z^2}{n^2} \\text{ eV}' },
+            { name: 'Rydberg Formula for Spectra', latex: '\\frac{1}{\\lambda} = R Z^2 \\left(\\frac{1}{n_1^2} - \\frac{1}{n_2^2}\\right), \\quad R \\approx 1.097 \\times 10^7 \\text{ m}^{-1}' },
+            { name: 'Radioactive Decay Law', latex: 'N(t) = N_0 e^{-\\lambda t}, \\quad T_{1/2} = \\frac{\\ln 2}{\\lambda} = \\frac{0.693}{\\lambda}' }
+          ],
+          tricks: [
+            'Hydrogen Spectral series in order: Lyman (UV), Balmer (Visible), Paschen (Infrared), Brackett (IR), Pfund (Far-IR).',
+            'Number of spectral lines emitted when electron drops from level n to ground state: N = n(n - 1) / 2.'
+          ],
+          calculator: {
+            title: 'Radioactive Half-Life & Decay',
+            inputs: [
+              { id: 'rad_n0', label: 'Initial Amount N₀', val: 100 },
+              { id: 'rad_half', label: 'Half-Life T₁/₂ (years)', val: 5 },
+              { id: 'rad_t', label: 'Elapsed Time (years)', val: 15 }
+            ],
+            calc: (vals) => {
+              const n = vals.rad_t / vals.rad_half;
+              const remaining = vals.rad_n0 * Math.pow(0.5, n);
+              return `Remaining: ${remaining.toFixed(2)} units (${(100 * remaining / vals.rad_n0).toFixed(1)}%)`;
+            }
+          }
+        }
+      ],
+
+      // =========================================================================
+      // 2. MATHEMATICS
+      // =========================================================================
+      math: [
+        {
+          id: 'm_trig_basic',
+          category: 'trig_foundations',
+          subName: 'Trigonometry: Ratios & Core',
+          icon: 'fa-solid fa-shapes',
+          title: 'Trigonometric Ratios & Fundamental Identities',
+          desc: 'Pythagorean identities, signs across four quadrants, and reciprocal relationships.',
+          formulas: [
+            { name: 'Pythagorean Identities', latex: '\\sin^2\\theta + \\cos^2\\theta = 1, \\quad 1 + \\tan^2\\theta = \\sec^2\\theta, \\quad 1 + \\cot^2\\theta = \\csc^2\\theta' },
+            { name: 'Range & Periodicity', latex: '\\sin, \\cos \\in [-1, 1], \\; T = 2\\pi; \\quad \\tan, \\cot \\in \\mathbb{R}, \\; T = \\pi' },
+            { name: 'Quadrant Rule (ASTC)', latex: '\\text{Q1: All pos}, \\; \\text{Q2: Sin/Csc}, \\; \\text{Q3: Tan/Cot}, \\; \\text{Q4: Cos/Sec}' }
+          ],
+          tricks: [
+            'Quadrant Mnemonic: "All Silver Tea Cups" or "Add Sugar To Coffee" (Quadrant 1 to 4).',
+            'If sec θ + tan θ = k, then sec θ - tan θ = 1/k. Extremely useful for solving competitive exams in 5 seconds!'
+          ],
+          calculator: {
+            title: 'Instant Trig Evaluator',
+            inputs: [{ id: 'trig_deg', label: 'Angle θ (°)', val: 45 }],
+            calc: (vals) => {
+              const rad = (vals.trig_deg * Math.PI) / 180;
+              return `sin: ${Math.sin(rad).toFixed(4)} | cos: ${Math.cos(rad).toFixed(4)} | tan: ${Math.abs(Math.cos(rad)) < 1e-6 ? '∞' : Math.tan(rad).toFixed(4)}`;
+            }
+          }
+        },
+        {
+          id: 'm_log',
+          category: 'logarithms',
+          subName: 'Logarithms & Exponents',
+          icon: 'fa-solid fa-square-root-variable',
+          title: 'Logarithmic Laws & Exponential Properties',
+          desc: 'Base change, product-to-sum, powers, inequalities, and characteristic mantissa.',
+          formulas: [
+            { name: 'Product & Quotient Rules', latex: '\\log_b(xy) = \\log_b x + \\log_b y, \\quad \\log_b\\left(\\frac{x}{y}\\right) = \\log_b x - \\log_b y' },
+            { name: 'Power & Base Change Theorem', latex: '\\log_b(x^k) = k\\log_b x, \\quad \\log_b a = \\frac{\\log_c a}{\\log_c b} = \\frac{1}{\\log_a b}' },
+            { name: 'Identity & Inversion', latex: 'b^{\\log_b x} = x, \\quad a^{\\log_b c} = c^{\\log_b a}' },
+            { name: 'Natural Log Limit Definition', latex: 'e = \\lim_{n\\to\\infty}\\left(1 + \\frac{1}{n}\\right)^n, \\quad \\ln x = \\log_e x' }
+          ],
+          tricks: [
+            'To find number of digits in n^k: Number of digits = floor(k * log₁₀(n)) + 1.',
+            'Remember: log base must be strictly positive and not equal to 1 (b > 0, b ≠ 1), and argument x > 0.'
+          ],
+          calculator: {
+            title: 'Base Change & Digit Counter',
+            inputs: [
+              { id: 'log_num', label: 'Base Number (a)', val: 2 },
+              { id: 'log_pow', label: 'Power (k)', val: 64 }
+            ],
+            calc: (vals) => {
+              const log10Val = vals.log_pow * Math.log10(vals.log_num);
+              const digits = Math.floor(log10Val) + 1;
+              return `${vals.log_num}^${vals.log_pow} has exactly ${digits} decimal digits!`;
+            }
+          }
+        },
+        {
+          id: 'm_cartesian',
+          category: 'cartesian_lines',
+          subName: 'Cartesian & Straight Lines',
+          icon: 'fa-solid fa-chart-line',
+          title: '2D Coordinates, Slopes & Linear Equations',
+          desc: 'Distance, section formulas, slope forms, angle between lines, and perpendicular distance.',
+          formulas: [
+            { name: 'Distance & Section Formula', latex: 'd = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}, \\quad (x, y) = \\left(\\frac{m x_2 \\pm n x_1}{m \\pm n}, \\frac{m y_2 \\pm n y_1}{m \\pm n}\\right)' },
+            { name: 'Line Forms', latex: 'y - y_1 = m(x - x_1), \\quad \\frac{x}{a} + \\frac{y}{b} = 1, \\quad x\\cos\\alpha + y\\sin\\alpha = p' },
+            { name: 'Angle Between Two Lines', latex: '\\tan\\theta = \\left|\\frac{m_1 - m_2}{1 + m_1 m_2}\\right| \\quad (m_1 m_2 = -1 \\implies \\perp)' },
+            { name: 'Distance from Point to Line', latex: 'd = \\frac{|A x_0 + B y_0 + C|}{\\sqrt{A^2 + B^2}}' }
+          ],
+          tricks: [
+            'Condition for perpendicular lines: m₁ · m₂ = -1 (or A₁A₂ + B₁B₂ = 0).',
+            'Distance between two parallel lines Ax + By + C₁ = 0 and Ax + By + C₂ = 0 is d = |C₁ - C₂| / √(A² + B²).'
+          ],
+          calculator: {
+            title: 'Perpendicular Distance to Line (Ax + By + C = 0)',
+            inputs: [
+              { id: 'l_a', label: 'A', val: 3 },
+              { id: 'l_b', label: 'B', val: 4 },
+              { id: 'l_c', label: 'C', val: -12 },
+              { id: 'l_x', label: 'Point x₀', val: 0 },
+              { id: 'l_y', label: 'Point y₀', val: 0 }
+            ],
+            calc: (vals) => {
+              const num = Math.abs(vals.l_a * vals.l_x + vals.l_b * vals.l_y + vals.l_c);
+              const den = Math.hypot(vals.l_a, vals.l_b);
+              return `Shortest Distance = ${(num / den).toFixed(3)} units`;
+            }
+          }
+        },
+        {
+          id: 'm_compound',
+          category: 'compound_angles',
+          subName: 'Compound & Multiple Angles',
+          icon: 'fa-solid fa-code-fork',
+          title: 'Angle Addition, Subtraction & Product-to-Sum',
+          desc: 'Sine and cosine addition theorems, half-angle, double-angle, and triple-angle formulas.',
+          formulas: [
+            { name: 'Addition & Subtraction Theorems', latex: '\\sin(A \\pm B) = \\sin A\\cos B \\pm \\cos A\\sin B, \\quad \\cos(A \\pm B) = \\cos A\\cos B \\mp \\sin A\\sin B' },
+            { name: 'Tangent Addition', latex: '\\tan(A \\pm B) = \\frac{\\tan A \\pm \\tan B}{1 \\mp \\tan A\\tan B}' },
+            { name: 'Double Angle Formulas', latex: '\\sin 2A = 2\\sin A\\cos A = \\frac{2\\tan A}{1 + \\tan^2 A}, \\quad \\cos 2A = \\cos^2 A - \\sin^2 A = 2\\cos^2 A - 1' },
+            { name: 'Triple Angle Formulas', latex: '\\sin 3A = 3\\sin A - 4\\sin^3 A, \\quad \\cos 3A = 4\\cos^3 A - 3\\cos A' },
+            { name: 'Transformation (Product to Sum)', latex: '2\\sin A\\cos B = \\sin(A + B) + \\sin(A - B), \\quad 2\\cos A\\cos B = \\cos(A + B) + \\cos(A - B)' }
+          ],
+          tricks: [
+            'If A + B + C = π in a triangle: tan A + tan B + tan C = tan A · tan B · tan C.',
+            'Useful maximum/minimum: -√(a² + b²) ≤ a sin θ + b cos θ ≤ +√(a² + b²).'
+          ],
+          calculator: {
+            title: 'Max/Min of (a sin θ + b cos θ)',
+            inputs: [
+              { id: 'c_a', label: 'Coeff a', val: 3 },
+              { id: 'c_b', label: 'Coeff b', val: 4 }
+            ],
+            calc: (vals) => {
+              const r = Math.hypot(vals.c_a, vals.c_b);
+              return `Amplitude R = ±${r.toFixed(2)} | Range: [${-r.toFixed(2)}, +${r.toFixed(2)}]`;
+            }
+          }
+        },
+        {
+          id: 'm_adv_trig',
+          category: 'advanced_trig',
+          subName: 'Secant, Cosecant & Inverse Trig',
+          icon: 'fa-solid fa-compass-drafting',
+          title: 'Advanced Reciprocals & Inverse Functions',
+          desc: 'Secant, Cosecant properties, principal domain restrictions, and inverse trigonometric summations.',
+          formulas: [
+            { name: 'Secant & Cosecant Definitions', latex: '\\sec\\theta = \\frac{1}{\\cos\\theta}, \\quad \\csc\\theta = \\frac{1}{\\sin\\theta}, \\quad \\sec^2\\theta - \\tan^2\\theta = 1' },
+            { name: 'Inverse Trig Principal Domains', latex: '\\sin^{-1}x \\in [-\\frac{\\pi}{2}, \\frac{\\pi}{2}], \\quad \\cos^{-1}x \\in [0, \\pi], \\quad \\tan^{-1}x \\in (-\\frac{\\pi}{2}, \\frac{\\pi}{2})' },
+            { name: 'Co-function Complementary Sums', latex: '\\sin^{-1}x + \\cos^{-1}x = \\frac{\\pi}{2}, \\quad \\sec^{-1}x + \\csc^{-1}x = \\frac{\\pi}{2}' },
+            { name: 'Inverse Tangent Addition', latex: '\\tan^{-1}x + \\tan^{-1}y = \\tan^{-1}\\left(\\frac{x + y}{1 - xy}\\right) \\quad (xy < 1)' }
+          ],
+          tricks: [
+            'Inverse property: sin⁻¹(-x) = -sin⁻¹(x), but cos⁻¹(-x) = π - cos⁻¹(x) and sec⁻¹(-x) = π - sec⁻¹(x).',
+            'Reciprocal conversions: csc⁻¹(x) = sin⁻¹(1/x) and sec⁻¹(x) = cos⁻¹(1/x) for |x| ≥ 1.'
+          ],
+          calculator: {
+            title: 'Inverse Tangent Summation',
+            inputs: [
+              { id: 'inv_x', label: 'x', val: 0.5 },
+              { id: 'inv_y', label: 'y', val: 0.3333 }
+            ],
+            calc: (vals) => {
+              const resRad = Math.atan((vals.inv_x + vals.inv_y) / (1 - vals.inv_x * vals.inv_y));
+              const deg = resRad * (180 / Math.PI);
+              return `Result: ${resRad.toFixed(4)} rad (${deg.toFixed(2)}°)`;
+            }
+          }
+        },
+        {
+          id: 'm_calculus',
+          category: 'calculus',
+          subName: 'Calculus: Derivatives & Integrals',
+          icon: 'fa-solid fa-wave-square',
+          title: 'Differential & Integral Calculus',
+          desc: 'Core derivatives, chain rule, integration by parts, and fundamental theorem.',
+          formulas: [
+            { name: 'Core Derivative Rules', latex: '\\frac{d}{dx}[x^n] = n x^{n-1}, \\quad \\frac{d}{dx}[\\sin x] = \\cos x, \\quad \\frac{d}{dx}[e^x] = e^x, \\quad \\frac{d}{dx}[\\ln x] = \\frac{1}{x}' },
+            { name: 'Product & Quotient Rules', latex: '(uv)\' = u\'v + uv\', \\quad \\left(\\frac{u}{v}\\right)\' = \\frac{u\'v - uv\'}{v^2}' },
+            { name: 'Standard Integrals', latex: '\\int x^n dx = \\frac{x^{n+1}}{n+1} + C, \\quad \\int \\frac{1}{x} dx = \\ln|x| + C, \\quad \\int e^{ax} dx = \\frac{e^{ax}}{a} + C' },
+            { name: 'Integration by Parts (ILATE)', latex: '\\int u\\,dv = uv - \\int v\\,du' },
+            { name: "Leibniz Integral Rule", latex: '\\frac{d}{dx}\\int_{u(x)}^{v(x)} f(t)\\,dt = f(v(x))v\'(x) - f(u(x))u\'(x)' }
+          ],
+          tricks: [
+            'Integration by Parts Priority: "ILATE" -> Inverse, Logarithmic, Algebraic, Trigonometric, Exponential.',
+            'King\'s Property for Definite Integrals: ∫ from a to b of f(x)dx = ∫ from a to b of f(a + b - x)dx.'
+          ],
+          calculator: {
+            title: 'Quadratic Polynomial Extrema (y = ax² + bx + c)',
+            inputs: [
+              { id: 'q_a', label: 'a', val: 1 },
+              { id: 'q_b', label: 'b', val: -4 },
+              { id: 'q_c', label: 'c', val: 3 }
+            ],
+            calc: (vals) => {
+              const vx = -vals.q_b / (2 * vals.q_a);
+              const vy = vals.q_a * vx * vx + vals.q_b * vx + vals.q_c;
+              const type = vals.q_a > 0 ? 'Minimum' : 'Maximum';
+              return `Vertex: (${vx.toFixed(2)}, ${vy.toFixed(2)}) | Extrema: ${type}`;
+            }
+          }
+        }
+      ],
+
+      // =========================================================================
+      // 3. CHEMISTRY
+      // =========================================================================
+      chemistry: [
+        {
+          id: 'c_sblock',
+          category: 's_block',
+          subName: 'S-Block Elements',
+          icon: 'fa-solid fa-fire-burner',
+          title: 'Alkali & Alkaline Earth Metals (Gr 1 & 2)',
+          desc: 'Flame colors, hydration enthalpies, diagonal relationships, and anomalous properties of Li & Be.',
+          formulas: [
+            { name: 'Hydration Enthalpy Order', latex: '\\Delta H_{\\text{hyd}} \\propto \\frac{q}{r} \\implies \\text{Li}^+ > \\text{Na}^+ > \\text{K}^+ > \\text{Rb}^+ > \\text{Cs}^+' },
+            { name: 'Lattice vs Hydration in Solubility', latex: '\\Delta H_{\\text{solution}} = \\Delta H_{\\text{lattice}} - \\Delta H_{\\text{hydration}}' },
+            { name: 'Solvay Process Net Equation', latex: '2\\text{NaCl} + \\text{CaCO}_3 \\longrightarrow \\text{Na}_2\\text{CO}_3 + \\text{CaCl}_2' }
+          ],
+          tricks: [
+            'Flame Colors Mnemonic: Li = Crimson Red, Na = Golden Yellow, K = Violet/Lilac, Rb = Red-Violet, Cs = Sky Blue.',
+            'Group 2 Flame: Ca = Brick Red, Sr = Crimson, Ba = Apple Green (Be & Mg do NOT give flame color due to high ionization energy!).',
+            'Diagonal Relationship: Li resembles Mg; Be resembles Al (similar charge-to-radius ratio).'
+          ],
+          exceptions: [
+            'LiNO₃ on heating gives Li₂O + NO₂ + O₂ (like Mg), whereas other alkali nitrates (NaNO₃, KNO₃) give nitrites (NaNO₂ + O₂).',
+            'LiF and Li₂CO₃ are sparingly soluble in water due to high lattice energy and covalent character.'
+          ]
+        },
+        {
+          id: 'c_pblock',
+          category: 'p_block',
+          subName: 'P-Block Elements',
+          icon: 'fa-solid fa-cubes-stacked',
+          title: 'Groups 13 to 18 Trends & Oxoacids',
+          desc: 'Inert pair effect, allotropes, back-bonding, interhalogens, and noble gas compounds.',
+          formulas: [
+            { name: 'Inert Pair Effect Stability', latex: '\\text{Stability: } \\text{Tl}^+ > \\text{Tl}^{3+}, \\quad \\text{Pb}^{2+} > \\text{Pb}^{4+}, \\quad \\text{Bi}^{3+} > \\text{Bi}^{5+}' },
+            { name: 'Borax Bead Reaction', latex: '\\text{Na}_2\\text{B}_4\\text{O}_7\\cdot 10\\text{H}_2\\text{O} \\xrightarrow{\\Delta} 2\\text{NaBO}_2 + \\text{B}_2\\text{O}_3 \\; (\\text{Glassy bead})' },
+            { name: 'Contact Process (Sulfuric Acid)', latex: '2\\text{SO}_2 + \\text{O}_2 \\xrightarrow{\\text{V}_2\\text{O}_5} 2\\text{SO}_3, \\quad \\text{SO}_3 + \\text{H}_2\\text{SO}_4 \\to \\text{H}_2\\text{S}_2\\text{O}_7' }
+          ],
+          tricks: [
+            'Lewis Acid strength of Boron Trihalides: BF₃ < BCl₃ < BBr₃ < BI₃ (Reverse order due to strong pπ-pπ back bonding in BF₃).',
+            'Oxidizing power of Halogens: F₂ > Cl₂ > Br₂ > I₂ (Fluorine is strongest oxidizing agent in entire periodic table!).',
+            'Shape of Xenon fluorides: XeF₂ (Linear, 3 lp), XeF₄ (Square planar, 2 lp), XeF₆ (Distorted octahedral, 1 lp).'
+          ],
+          exceptions: [
+            'Electron Gain Enthalpy anomaly: Chlorine has more negative electron gain enthalpy than Fluorine due to compact 2p inter-electronic repulsion in F!',
+            'Ionization Energy of Gr 13: B > Al < Ga > In < Tl (Ga > Al due to poor d-electron shielding; Tl > In due to lanthanide contraction).'
+          ]
+        },
+        {
+          id: 'c_dblock',
+          category: 'd_f_block',
+          subName: 'D & F-Block Elements',
+          icon: 'fa-solid fa-gem',
+          title: 'Transition Metals & Coordination Compounds',
+          desc: 'Variable oxidation states, spin-only magnetic moments, crystal field theory (CFT), and lanthanide contraction.',
+          formulas: [
+            { name: 'Spin-Only Magnetic Moment', latex: '\\mu = \\sqrt{n(n + 2)} \\; \\text{B.M.} \\quad (n = \\text{unpaired electrons})' },
+            { name: 'Crystal Field Splitting (Octahedral vs Tetrahedral)', latex: '\\Delta_t = \\frac{4}{9} \\Delta_o' },
+            { name: 'Effective Atomic Number (EAN)', latex: '\\text{EAN} = Z - (\\text{Oxidation State}) + 2 \\times (\\text{Coordination Number})' }
+          ],
+          tricks: [
+            'Spectrochemical Series shortcut: "I Brought Some Colorful Snacks From Our Office..." (I⁻ < Br⁻ < S²⁻ < SCN⁻ < Cl⁻ < F⁻ < OH⁻ < Ox < H₂O < NH₃ < en < CN⁻ < CO).',
+            'Chromium and Copper unusual ground-state configurations: Cr = [Ar] 3d⁵ 4s¹ and Cu = [Ar] 3d¹⁰ 4s¹ (extra stability of half-filled and fully-filled subshells).'
+          ],
+          calculator: {
+            title: 'Spin-Only Magnetic Moment (μ = √[n(n+2)])',
+            inputs: [{ id: 'df_n', label: 'Unpaired Electrons (n)', val: 3 }],
+            calc: (vals) => {
+              const n = vals.df_n;
+              const mu = Math.sqrt(n * (n + 2));
+              return `Magnetic Moment: ${mu.toFixed(2)} Bohr Magneton (B.M.)`;
+            }
+          }
+        },
+        {
+          id: 'c_organic',
+          category: 'organic',
+          subName: 'Organic Chemistry & Reactions',
+          icon: 'fa-solid fa-dna',
+          title: 'Named Reactions, Mechanisms & Tricks',
+          desc: 'Markovnikov, Aldol, Cannizzaro, Grignard reagents, and acidity/basicity stability orders.',
+          formulas: [
+            { name: "Markovnikov vs Anti-Markovnikov (Peroxide Effect)", latex: '\\text{R-CH=CH}_2 + \\text{HBr} \\to \\text{R-CH(Br)-CH}_3 \\; (\\text{Mark}), \\quad + \\text{H}_2\\text{O}_2 \\to \\text{R-CH}_2\\text{-CH}_2\\text{Br} \\; (\\text{Kharasch})' },
+            { name: 'Grignard Reagent Nucleophilic Addition', latex: '\\text{R-MgX} + \\text{HCHO} \\to 1^\\circ\\text{ Alcohol}, \\quad + \\text{R\'CHO} \\to 2^\\circ\\text{ Alcohol}, \\quad + \\text{R\'COR\"} \\to 3^\\circ\\text{ Alcohol}' },
+            { name: 'Aldol Condensation', latex: '2\\text{CH}_3\\text{CHO} \\xrightarrow{\\text{dil. NaOH}} \\text{CH}_3\\text{-CH(OH)-CH}_2\\text{-CHO} \\xrightarrow{\\Delta} \\text{CH}_3\\text{-CH=CH-CHO}' }
+          ],
+          tricks: [
+            'Cannizzaro Reaction rule: Only aldehydes with NO alpha-hydrogens undergo disproportionation (e.g., Formaldehyde HCHO, Benzaldehyde PhCHO).',
+            'Carbocation Stability: 3° > 2° > 1° > CH₃⁺ (Governed by Hyperconjugation and +I inductive effect).',
+            'Amine basicity in aqueous medium: Secondary > Primary > Tertiary > NH₃ for Ethyl group (2° > 1° > 3°).'
+          ],
+          exceptions: [
+            'Anti-Markovnikov addition ONLY happens with HBr in presence of peroxide; it FAILS for HCl and HI due to unfavorable thermodynamics (endothermic propagation steps)!'
+          ]
+        },
+        {
+          id: 'c_physical',
+          category: 'physical_chem',
+          subName: 'Physical Chemistry & Kinetics',
+          icon: 'fa-solid fa-flask-vial',
+          title: 'Kinetics, Electrochemistry & Solutions',
+          desc: "Nernst equation, Arrhenius law, Raoult's law, colligative properties, and Henderson equation.",
+          formulas: [
+            { name: 'Nernst Equation at 298 K', latex: 'E_{\\text{cell}} = E^\\circ_{\\text{cell}} - \\frac{0.0591}{n}\\log_{10} Q' },
+            { name: 'Arrhenius Rate Law', latex: 'k = A e^{-E_a / RT}, \\quad \\ln\\left(\\frac{k_2}{k_1}\\right) = \\frac{E_a}{R}\\left(\\frac{1}{T_1} - \\frac{1}{T_2}\\right)' },
+            { name: "First Order Kinetics Half-Life", latex: 'k = \\frac{2.303}{t}\\log\\left(\\frac{[A]_0}{[A]_t}\\right), \\quad t_{1/2} = \\frac{0.693}{k}' },
+            { name: 'Elevation in Boiling Point & Osmotic Pressure', latex: '\\Delta T_b = i K_b m, \\quad \\Pi = i C R T' },
+            { name: 'Henderson-Hasselbalch Buffer Equation', latex: '\\text{pH} = \\text{pK}_a + \\log\\left(\\frac{[\\text{Conjugate Base}]}{[\\text{Weak Acid}]}\\right)' }
+          ],
+          tricks: [
+            'For first-order reactions: Time required for 99.9% completion is approximately 10 times the half-life (t_99.9% ≈ 10 × t_1/2).',
+            'van \'t Hoff factor i: For complete dissociation, i = 1 + (n - 1)α; for association, i = 1 - (1 - 1/n)β.'
+          ],
+          calculator: {
+            title: 'Henderson pH Buffer Calculator',
+            inputs: [
+              { id: 'ph_pka', label: 'pKa', val: 4.76 },
+              { id: 'ph_salt', label: '[Salt/Base] M', val: 0.1 },
+              { id: 'ph_acid', label: '[Acid] M', val: 0.1 }
+            ],
+            calc: (vals) => {
+              const ph = vals.ph_pka + Math.log10(vals.ph_salt / vals.ph_acid);
+              return `Buffer Solution pH = ${ph.toFixed(2)}`;
+            }
+          }
+        }
+      ]
+    };
+
+    // --- State Management ---
+    const AppState = {
+      activeSubject: 'physics', // 'physics' | 'math' | 'chemistry' | 'sandbox'
+      activeCategory: 'all',
+      searchQuery: '',
+      bookmarks: JSON.parse(localStorage.getItem('omniformula_bookmarks') || '[]'),
+      showOnlyBookmarks: false,
+      isDarkMode: true
+    };
+
+    // --- Interactive Visual Sandbox State ---
+    const Sandbox = {
+      model: 'projectile',
+      isPlaying: true,
+      time: 0,
+      lastTimestamp: 0,
+      params: {
+        projectile: { v0: 25, angle: 45, g: 9.81 },
+        snell: { n1: 1.0, n2: 1.5, angle: 35 },
+        gas: { N: 70, T: 300, vol: 300 },
+        trigCircle: { deg: 45, spd: 0.6 }
+      },
+      particles: []
+    };
+
+    // --- DOM Elements ---
+    const mainContainer = document.getElementById('mainContainer');
+    const subCategoryBar = document.getElementById('subCategoryBar');
+    const omniSearch = document.getElementById('omniSearch');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const bookmarkFilterBtn = document.getElementById('bookmarkFilterBtn');
+    const bookmarkFilterIcon = document.getElementById('bookmarkFilterIcon');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const apkModalBtn = document.getElementById('apkModalBtn');
+    const apkExportModal = document.getElementById('apkExportModal');
+    const closeApkModalBtn = document.getElementById('closeApkModalBtn');
+    const dismissApkModal = document.getElementById('dismissApkModal');
+    const searchBarToggleBtn = document.getElementById('searchBarToggleBtn');
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+    const sandboxView = document.getElementById('sandboxView');
+    const sbCanvas = document.getElementById('sandboxCanvas');
+    const sbCtx = sbCanvas.getContext('2d');
+
+    // --- Toast Helper ---
+    function showToast(msg) {
+      toastMsg.innerText = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    // --- Copy to Clipboard with fallback ---
+    function copyText(txt) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('Formula LaTeX copied!'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Formula LaTeX copied!');
+      }
+    }
+
+    // --- Bookmark Toggle ---
+    function toggleBookmark(cardId) {
+      const idx = AppState.bookmarks.indexOf(cardId);
+      if (idx >= 0) {
+        AppState.bookmarks.splice(idx, 1);
+        showToast('Removed from Bookmarks');
+      } else {
+        AppState.bookmarks.push(cardId);
+        showToast('Saved to Bookmarks!');
+      }
+      localStorage.setItem('omniformula_bookmarks', JSON.stringify(AppState.bookmarks));
+      renderCards();
+    }
+
+    // --- Render Subject Sub-Category Pills ---
+    function renderCategoryPills() {
+      if (AppState.activeSubject === 'sandbox') {
+        subCategoryBar.innerHTML = `<span class="text-xs text-indigo-400 font-semibold px-2 py-1"><i class="fa-solid fa-gamepad mr-1"></i> Interactive Physics & Math Visual Simulators</span>`;
+        return;
+      }
+
+      const list = MASTER_DATA[AppState.activeSubject] || [];
+      const categories = [{ id: 'all', name: 'All Categories', icon: 'fa-solid fa-layer-group' }];
+      
+      list.forEach(item => {
+        if (!categories.find(c => c.id === item.category)) {
+          categories.push({ id: item.category, name: item.subName, icon: item.icon });
+        }
+      });
+
+      subCategoryBar.innerHTML = categories.map(cat => {
+        const isActive = AppState.activeCategory === cat.id;
+        return `
+          <button data-cat="${cat.id}" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${
+            isActive 
+              ? 'bg-indigo-600 text-white shadow-sm' 
+              : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+          }">
+            <i class="${cat.icon} text-[10px]"></i>
+            <span>${cat.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      subCategoryBar.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AppState.activeCategory = btn.getAttribute('data-cat');
+          renderCategoryPills();
+          renderCards();
+        });
+      });
+    }
+
+    // --- Render Cards for current subject & filters ---
+    function renderCards() {
+      if (AppState.activeSubject === 'sandbox') {
+        mainContainer.classList.add('hidden');
+        sandboxView.classList.remove('hidden');
+        resizeSandboxCanvas();
+        return;
+      } else {
+        mainContainer.classList.remove('hidden');
+        sandboxView.classList.add('hidden');
+      }
+
+      const rawItems = MASTER_DATA[AppState.activeSubject] || [];
+      const q = AppState.searchQuery.trim().toLowerCase();
+
+      // Filter by Category, Search Query, and Bookmarks
+      const filtered = rawItems.filter(item => {
+        if (AppState.activeCategory !== 'all' && item.category !== AppState.activeCategory) {
+          return false;
+        }
+        if (AppState.showOnlyBookmarks && !AppState.bookmarks.includes(item.id)) {
+          return false;
+        }
+        if (q) {
+          const matchTitle = item.title.toLowerCase().includes(q);
+          const matchDesc = item.desc.toLowerCase().includes(q);
+          const matchFormulas = item.formulas.some(f => f.name.toLowerCase().includes(q) || f.latex.toLowerCase().includes(q));
+          const matchTricks = item.tricks ? item.tricks.some(t => t.toLowerCase().includes(q)) : false;
+          const matchExceptions = item.exceptions ? item.exceptions.some(e => e.toLowerCase().includes(q)) : false;
+          return matchTitle || matchDesc || matchFormulas || matchTricks || matchExceptions;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        mainContainer.innerHTML = `
+          <div class="text-center py-12 text-slate-500">
+            <i class="fa-regular fa-folder-open text-4xl mb-3 text-slate-600"></i>
+            <p class="text-sm font-semibold">No formulas matching criteria</p>
+            <p class="text-xs text-slate-400 mt-1">Try clearing filters or search queries.</p>
+          </div>
+        `;
+        return;
+      }
+
+      mainContainer.innerHTML = filtered.map(card => {
+        const isBookmarked = AppState.bookmarks.includes(card.id);
+
+        // Formulas Section HTML
+        const formulasHtml = card.formulas.map(f => `
+          <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/90 hover:border-slate-700 transition">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-indigo-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-square-root-variable text-[11px] text-indigo-400"></i>
+                ${f.name}
+              </span>
+              <button onclick="copyText('${f.latex.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-white text-[11px] flex items-center gap-1 transition px-1.5 py-0.5 rounded bg-slate-800/70 hover:bg-slate-700">
+                <i class="fa-regular fa-copy text-[10px]"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+            <div class="formula-font text-xs sm:text-sm text-slate-100 py-1 overflow-x-auto text-center" data-latex="${encodeURIComponent(f.latex)}">
+              $$${f.latex}$$
+            </div>
+          </div>
+        `).join('');
+
+        // Tricks / Shortcuts HTML
+        const tricksHtml = card.tricks ? `
+          <div class="bg-amber-950/20 border border-amber-800/40 rounded-xl p-2.5 space-y-1">
+            <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5 uppercase tracking-wider">
+              <i class="fa-solid fa-bolt text-amber-400"></i>
+              <span>High-Yield Short Tricks & Mnemonics</span>
+            </div>
+            <ul class="text-xs text-slate-300 space-y-1 pl-4 list-disc marker:text-amber-400">
+              ${card.tricks.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+          </div>
+        ` : '';
+
+        // Exceptions HTML (Crucial for Chemistry)
+        const exceptionsHtml = card.exceptions ? `
+          <div class="bg-rose-950/20 border border-rose-800/40 rounded-xl p-2.5 space-y-1">
+            <div class="text-xs font-bold text-rose-300 flex items-center gap-1.5 uppercase tracking-wider">
+              <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+              <span>Must-Know Exceptions & Anomalies</span>
+            </div>
+            <ul class="text-xs text-slate-300 space-y-1 pl-4 list-disc marker:text-rose-400">
+              ${card.exceptions.map(e => `<li>${e}</li>`).join('')}
+            </ul>
+          </div>
+        ` : '';
+
+        // Live Calculator HTML
+        const calcHtml = card.calculator ? `
+          <div class="bg-indigo-950/20 border border-indigo-800/40 rounded-xl p-2.5 space-y-2">
+            <div class="text-xs font-bold text-indigo-300 flex items-center justify-between">
+              <span class="flex items-center gap-1.5 uppercase tracking-wider">
+                <i class="fa-solid fa-calculator text-indigo-400"></i>
+                <span>${card.calculator.title}</span>
+              </span>
+              <button onclick="runCardCalc('${card.id}')" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium transition">
+                Compute
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              ${card.calculator.inputs.map(inp => `
+                <div>
+                  <label class="text-[10px] text-slate-400 block font-medium mb-0.5">${inp.label}</label>
+                  <input type="number" step="any" id="inp_${card.id}_${inp.id}" value="${inp.val}" 
+                    class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-100 font-mono text-xs focus:outline-none focus:border-indigo-400" />
+                </div>
+              `).join('')}
+            </div>
+            <div id="res_${card.id}" class="text-xs font-mono text-emerald-400 bg-slate-950/70 p-1.5 rounded border border-slate-800">
+              Ready to compute
+            </div>
+          </div>
+        ` : '';
+
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-3 relative transition hover:border-slate-700/80">
+            <!-- Card Header -->
+            <div class="flex items-start justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+                  <i class="${card.icon} text-sm"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                      ${card.subName}
+                    </span>
+                  </div>
+                  <h2 class="text-sm font-bold text-slate-100 mt-0.5">${card.title}</h2>
+                </div>
+              </div>
+              <button onclick="toggleBookmark('${card.id}')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-amber-400 flex items-center justify-center transition border border-slate-700/60">
+                <i class="${isBookmarked ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star'} text-xs"></i>
+              </button>
+            </div>
+
+            <!-- Description -->
+            <p class="text-xs text-slate-400 leading-relaxed">${card.desc}</p>
+
+            <!-- Formulas Container -->
+            <div class="space-y-2">
+              ${formulasHtml}
+            </div>
+
+            <!-- Short Tricks -->
+            ${tricksHtml}
+
+            <!-- Exceptions -->
+            ${exceptionsHtml}
+
+            <!-- Interactive Mini Calculator -->
+            ${calcHtml}
+          </div>
+        `;
+      }).join('');
+
+      // Auto-run KaTeX on updated formula containers
+      if (window.renderMathInElement) {
+        renderMathInElement(mainContainer, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+
+      // Pre-evaluate card calculators with default inputs
+      filtered.forEach(c => {
+        if (c.calculator) runCardCalc(c.id);
+      });
+    }
+
+    // --- Dynamic Card Calculator Engine ---
+    window.runCardCalc = function(cardId) {
+      const subjectList = MASTER_DATA[AppState.activeSubject] || [];
+      const card = subjectList.find(c => c.id === cardId);
+      if (!card || !card.calculator) return;
+
+      const vals = {};
+      card.calculator.inputs.forEach(inp => {
+        const inputEl = document.getElementById(`inp_${cardId}_${inp.id}`);
+        vals[inp.id] = inputEl ? parseFloat(inputEl.value) : inp.val;
+      });
+
+      const resBox = document.getElementById(`res_${cardId}`);
+      if (resBox) {
+        try {
+          resBox.innerText = card.calculator.calc(vals);
+        } catch (err) {
+          resBox.innerText = 'Input Error';
+        }
+      }
+    };
+
+    // --- Setup Category Tabs Switching ---
+    document.querySelectorAll('.subj-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.subj-tab').forEach(t => {
+          t.className = 'subj-tab flex-1 min-w-[90px] py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-400 hover:text-slate-200 hover:bg-slate-800';
+        });
+        tab.className = 'subj-tab flex-1 min-w-[90px] py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-indigo-600 text-white tab-active';
+
+        const subj = tab.getAttribute('data-subject');
+        AppState.activeSubject = subj;
+        AppState.activeCategory = 'all';
+
+        renderCategoryPills();
+        renderCards();
+
+        if (subj === 'sandbox') {
+          switchSandboxModel(Sandbox.model);
+        }
+      });
+    });
+
+    // --- Search Listener ---
+    omniSearch.addEventListener('input', (e) => {
+      AppState.searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !AppState.searchQuery);
+      renderCards();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      omniSearch.value = '';
+      AppState.searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      renderCards();
+    });
+
+    searchBarToggleBtn.addEventListener('click', () => {
+      omniSearch.focus();
+    });
+
+    // --- Bookmark Toggle Filter ---
+    bookmarkFilterBtn.addEventListener('click', () => {
+      AppState.showOnlyBookmarks = !AppState.showOnlyBookmarks;
+      bookmarkFilterBtn.classList.toggle('bg-amber-500/20', AppState.showOnlyBookmarks);
+      bookmarkFilterBtn.classList.toggle('border-amber-500/50', AppState.showOnlyBookmarks);
+      bookmarkFilterIcon.className = AppState.showOnlyBookmarks ? 'fa-solid fa-star text-xs' : 'fa-regular fa-star text-xs';
+      renderCards();
+      showToast(AppState.showOnlyBookmarks ? 'Showing Bookmarks' : 'Showing All Formulas');
+    });
+
+    // --- Theme Toggle ---
+    themeToggleBtn.addEventListener('click', () => {
+      AppState.isDarkMode = !AppState.isDarkMode;
+      document.body.classList.toggle('bg-slate-950', AppState.isDarkMode);
+      document.body.classList.toggle('bg-slate-100', !AppState.isDarkMode);
+      document.body.classList.toggle('text-slate-100', AppState.isDarkMode);
+      document.body.classList.toggle('text-slate-900', !AppState.isDarkMode);
+      themeToggleBtn.innerHTML = AppState.isDarkMode ? '<i class="fa-solid fa-moon text-xs"></i>' : '<i class="fa-solid fa-sun text-xs text-amber-500"></i>';
+    });
+
+    // --- APK Export Modal ---
+    apkModalBtn.addEventListener('click', () => apkExportModal.classList.remove('hidden'));
+    closeApkModalBtn.addEventListener('click', () => apkExportModal.classList.add('hidden'));
+    dismissApkModal.addEventListener('click', () => apkExportModal.classList.add('hidden'));
+
+    // =========================================================================
+    // 4. LIVE VISUAL SIMULATION ENGINE (Physics & Math Interactive Canvas)
+    // =========================================================================
+    const sbModelSelect = document.getElementById('sbModelSelect');
+    const sbTopicBadge = document.getElementById('sbTopicBadge');
+    const sbModelTitle = document.getElementById('sbModelTitle');
+    const sbModelDesc = document.getElementById('sbModelDesc');
+    const sbFormulaCard = document.getElementById('sbFormulaCard');
+    const sbSlidersList = document.getElementById('sbSlidersList');
+    const sbMetricsOutput = document.getElementById('sbMetricsOutput');
+    const sbPlayPauseBtn = document.getElementById('sbPlayPauseBtn');
+    const sbPlayIcon = document.getElementById('sbPlayIcon');
+    const sbResetBtn = document.getElementById('sbResetBtn');
+
+    function resizeSandboxCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = sbCanvas.parentElement.getBoundingClientRect();
+      sbCanvas.width = rect.width * dpr;
+      sbCanvas.height = rect.height * dpr;
+      sbCtx.resetTransform();
+      sbCtx.scale(dpr, dpr);
+    }
+    window.addEventListener('resize', resizeSandboxCanvas);
+
+    sbPlayPauseBtn.addEventListener('click', () => {
+      Sandbox.isPlaying = !Sandbox.isPlaying;
+      sbPlayIcon.className = Sandbox.isPlaying ? 'fa-solid fa-pause text-xs' : 'fa-solid fa-play text-xs';
+    });
+
+    sbResetBtn.addEventListener('click', () => {
+      Sandbox.time = 0;
+      initSandboxParticles();
+      showToast('Simulation Reset');
+    });
+
+    sbModelSelect.addEventListener('change', (e) => {
+      switchSandboxModel(e.target.value);
+    });
+
+    function initSandboxParticles() {
+      Sandbox.particles = [];
+      const N = Sandbox.params.gas.N;
+      const spd = Math.sqrt(Sandbox.params.gas.T / 300) * 2;
+      for (let i = 0; i < N; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        Sandbox.particles.push({
+          x: 40 + Math.random() * (Sandbox.params.gas.vol - 60),
+          y: 40 + Math.random() * 180,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 3.5
+        });
+      }
+    }
+
+    function switchSandboxModel(modelKey) {
+      Sandbox.model = modelKey;
+      Sandbox.time = 0;
+
+      if (modelKey === 'projectile') {
+        sbTopicBadge.innerText = 'Kinematics & Dynamics';
+        sbModelTitle.innerText = 'Parabolic Trajectory & Ballistics';
+        sbModelDesc.innerText = 'Simulates motion under gravitational acceleration and initial launch angles.';
+        sbFormulaCard.innerHTML = '$$y(t) = v_0 t \\sin\\theta - \\frac{1}{2}gt^2, \\quad x(t) = v_0 t \\cos\\theta$$';
+        sbSlidersList.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs"><span>Speed ($v_0$)</span><span id="sb_v0_val" class="font-mono text-indigo-400">25 m/s</span></div>
+            <input type="range" min="10" max="50" value="25" id="sl_v0" class="w-full h-1.5 bg-slate-800 rounded-lg">
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs"><span>Angle ($\\theta$)</span><span id="sb_ang_val" class="font-mono text-indigo-400">45°</span></div>
+            <input type="range" min="10" max="80" value="45" id="sl_ang" class="w-full h-1.5 bg-slate-800 rounded-lg">
+          </div>
+        `;
+        document.getElementById('sl_v0').oninput = (e) => {
+          Sandbox.params.projectile.v0 = parseFloat(e.target.value);
+          document.getElementById('sb_v0_val').innerText = `${e.target.value} m/s`;
+        };
+        document.getElementById('sl_ang').oninput = (e) => {
+          Sandbox.params.projectile.angle = parseFloat(e.target.value);
+          document.getElementById('sb_ang_val').innerText = `${e.target.value}°`;
+        };
+      } else if (modelKey === 'snell') {
+        sbTopicBadge.innerText = 'Wave Optics';
+        sbModelTitle.innerText = "Snell's Law & Total Internal Reflection";
+        sbModelDesc.innerText = 'Dynamic refraction boundary and critical angle light-path visualization.';
+        sbFormulaCard.innerHTML = '$$n_1 \\sin\\theta_1 = n_2 \\sin\\theta_2, \\quad \\sin\\theta_c = \\frac{n_2}{n_1}$$';
+        sbSlidersList.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs"><span>Core Index ($n_1$)</span><span id="sb_n1_val" class="font-mono text-indigo-400">1.50</span></div>
+            <input type="range" min="1.0" max="2.5" step="0.05" value="1.50" id="sl_n1" class="w-full h-1.5 bg-slate-800 rounded-lg">
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs"><span>Incident Angle ($\\theta_1$)</span><span id="sb_t1_val" class="font-mono text-indigo-400">35°</span></div>
+            <input type="range" min="0" max="85" value="35" id="sl_t1" class="w-full h-1.5 bg-slate-800 rounded-lg">
+          </div>
+        `;
+        document.getElementById('sl_n1').oninput = (e) => {
+          Sandbox.params.snell.n1 = parseFloat(e.target.value);
+          document.getElementById('sb_n1_val').innerText = e.target.value;
+        };
+        document.getElementById('sl_t1').oninput = (e) => {
+          Sandbox.params.snell.angle = parseFloat(e.target.value);
+          document.getElementById('sb_t1_val').innerText = `${e.target.value}°`;
+        };
+      } else if (modelKey === 'gas') {
+        sbTopicBadge.innerText = 'Physical Chemistry';
+        sbModelTitle.innerText = 'Ideal Gas Law Chamber (PV = nRT)';
+        sbModelDesc.innerText = 'Elastic collisions against container walls generating instantaneous thermodynamic pressure.';
+        sbFormulaCard.innerHTML = '$$PV = Nk_B T = nRT, \\quad v_{\\text{rms}} = \\sqrt{\\frac{3RT}{M}}$$';
+        sbSlidersList.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs"><span>Temperature ($T$)</span><span id="sb_t_val" class="font-mono text-indigo-400">300 K</span></div>
+            <input type="range" min="100" max="600" step="10" value="300" id="sl_t" class="w-full h-1.5 bg-slate-800 rounded-lg">
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs"><span>Chamber Width ($V$)</span><span id="sb_v_val" class="font-mono text-indigo-400">300 px</span></div>
+            <input type="range" min="180" max="420" step="10" value="300" id="sl_v" class="w-full h-1.5 bg-slate-800 rounded-lg">
+          </div>
+        `;
+        initSandboxParticles();
+        document.getElementById('sl_t').oninput = (e) => {
+          Sandbox.params.gas.T = parseFloat(e.target.value);
+          document.getElementById('sb_t_val').innerText = `${e.target.value} K`;
+          initSandboxParticles();
+        };
+        document.getElementById('sl_v').oninput = (e) => {
+          Sandbox.params.gas.vol = parseFloat(e.target.value);
+          document.getElementById('sb_v_val').innerText = `${e.target.value} px`;
+        };
+      } else if (modelKey === 'trigCircle') {
+        sbTopicBadge.innerText = 'Trigonometry';
+        sbModelTitle.innerText = 'Unit Circle Phasor Representation';
+        sbModelDesc.innerText = 'Projection of orthogonal sine and cosine segments onto Cartesian coordinates.';
+        sbFormulaCard.innerHTML = '$$\\sin^2\\theta + \\cos^2\\theta = 1, \\quad (x, y) = (\\cos\\theta, \\sin\\theta)$$';
+        sbSlidersList.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs"><span>Angle ($\\theta$)</span><span id="sb_th_val" class="font-mono text-indigo-400">45°</span></div>
+            <input type="range" min="0" max="360" value="45" id="sl_th" class="w-full h-1.5 bg-slate-800 rounded-lg">
+          </div>
+        `;
+        document.getElementById('sl_th').oninput = (e) => {
+          Sandbox.params.trigCircle.deg = parseFloat(e.target.value);
+          document.getElementById('sb_th_val').innerText = `${e.target.value}°`;
+        };
+      }
+
+      if (window.renderMathInElement) {
+        renderMathInElement(sbFormulaCard, {
+          delimiters: [{ left: '$$', right: '$$', display: true }],
+          throwOnError: false
+        });
+      }
+    }
+
+    // --- Sandbox Animation Render Loop ---
+    function runSandboxLoop(timestamp) {
+      if (!Sandbox.lastTimestamp) Sandbox.lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - Sandbox.lastTimestamp) / 1000, 0.1);
+      Sandbox.lastTimestamp = timestamp;
+
+      const rect = sbCanvas.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+
+      // Clear & Draw grid
+      sbCtx.clearRect(0, 0, W, H);
+      sbCtx.strokeStyle = '#1e293b44';
+      sbCtx.lineWidth = 1;
+      for (let x = 0; x < W; x += 30) {
+        sbCtx.beginPath(); sbCtx.moveTo(x, 0); sbCtx.lineTo(x, H); sbCtx.stroke();
+      }
+      for (let y = 0; y < H; y += 30) {
+        sbCtx.beginPath(); sbCtx.moveTo(0, y); sbCtx.lineTo(W, y); sbCtx.stroke();
+      }
+
+      // Model 1: Projectile
+      if (Sandbox.model === 'projectile') {
+        const { v0, angle, g } = Sandbox.params.projectile;
+        const rad = (angle * Math.PI) / 180;
+        const groundY = H - 50;
+        const originX = 50;
+        const scale = Math.min(W, H) / 50;
+
+        if (Sandbox.isPlaying) {
+          Sandbox.time += dt * 0.9;
+          const maxT = (2 * v0 * Math.sin(rad)) / g;
+          if (Sandbox.time > maxT + 0.4) Sandbox.time = 0;
+        }
+
+        // Draw ground
+        sbCtx.strokeStyle = '#334155';
+        sbCtx.lineWidth = 3;
+        sbCtx.beginPath(); sbCtx.moveTo(0, groundY); sbCtx.lineTo(W, groundY); sbCtx.stroke();
+
+        // Parabola path
+        sbCtx.setLineDash([4, 4]);
+        sbCtx.strokeStyle = '#6366f188';
+        sbCtx.lineWidth = 2;
+        sbCtx.beginPath();
+        for (let t = 0; t <= (2 * v0 * Math.sin(rad)) / g; t += 0.05) {
+          const px = originX + v0 * Math.cos(rad) * t * scale;
+          const py = groundY - (v0 * Math.sin(rad) * t - 0.5 * g * t * t) * scale;
+          if (t === 0) sbCtx.moveTo(px, py); else sbCtx.lineTo(px, py);
+        }
+        sbCtx.stroke();
+        sbCtx.setLineDash([]);
+
+        // Active projectile
+        const curX = originX + v0 * Math.cos(rad) * Sandbox.time * scale;
+        const curY = groundY - Math.max(0, v0 * Math.sin(rad) * Sandbox.time - 0.5 * g * Sandbox.time * Sandbox.time) * scale;
+
+        sbCtx.fillStyle = '#fbbf24';
+        sbCtx.beginPath();
+        sbCtx.arc(curX, curY, 8, 0, Math.PI * 2);
+        sbCtx.fill();
+
+        const range = ((v0 * v0 * Math.sin(2 * rad)) / g).toFixed(1);
+        const peak = ((v0 * v0 * Math.sin(rad) * Math.sin(rad)) / (2 * g)).toFixed(1);
+        sbMetricsOutput.innerHTML = `<div>Horizontal Range: <strong>${range} m</strong></div><div>Maximum Altitude: <strong>${peak} m</strong></div>`;
+      }
+
+      // Model 2: Snell's Law
+      else if (Sandbox.model === 'snell') {
+        const { n1, n2, angle } = Sandbox.params.snell;
+        const midY = H / 2;
+        const midX = W / 2;
+        const theta1 = (angle * Math.PI) / 180;
+        const rayLen = Math.min(W, H) * 0.4;
+
+        // Boundary
+        sbCtx.fillStyle = '#0f172a'; sbCtx.fillRect(0, 0, W, midY);
+        sbCtx.fillStyle = '#1e293b'; sbCtx.fillRect(0, midY, W, H - midY);
+        sbCtx.strokeStyle = '#38bdf8'; sbCtx.lineWidth = 2;
+        sbCtx.beginPath(); sbCtx.moveTo(0, midY); sbCtx.lineTo(W, midY); sbCtx.stroke();
+
+        // Normal
+        sbCtx.setLineDash([4, 4]); sbCtx.strokeStyle = '#64748b';
+        sbCtx.beginPath(); sbCtx.moveTo(midX, 20); sbCtx.lineTo(midX, H - 20); sbCtx.stroke();
+        sbCtx.setLineDash([]);
+
+        // Incident Ray
+        const srcX = midX - rayLen * Math.sin(theta1);
+        const srcY = midY - rayLen * Math.cos(theta1);
+        sbCtx.strokeStyle = '#10b981'; sbCtx.lineWidth = 3;
+        sbCtx.beginPath(); sbCtx.moveTo(srcX, srcY); sbCtx.lineTo(midX, midY); sbCtx.stroke();
+
+        const sinT2 = (n1 / n2) * Math.sin(theta1);
+        if (Math.abs(sinT2) <= 1.0) {
+          const theta2 = Math.asin(sinT2);
+          const refX = midX + rayLen * Math.sin(theta2);
+          const refY = midY + rayLen * Math.cos(theta2);
+          sbCtx.strokeStyle = '#06b6d4';
+          sbCtx.beginPath(); sbCtx.moveTo(midX, midY); sbCtx.lineTo(refX, refY); sbCtx.stroke();
+          sbMetricsOutput.innerHTML = `<div>Refracted Angle θ₂: <strong>${(theta2 * 180 / Math.PI).toFixed(1)}°</strong></div><div>Condition: <strong>Refraction</strong></div>`;
+        } else {
+          // TIR
+          const reflX = midX + rayLen * Math.sin(theta1);
+          const reflY = midY - rayLen * Math.cos(theta1);
+          sbCtx.strokeStyle = '#f43f5e';
+          sbCtx.beginPath(); sbCtx.moveTo(midX, midY); sbCtx.lineTo(reflX, reflY); sbCtx.stroke();
+          const crit = (Math.asin(n2 / n1) * 180 / Math.PI).toFixed(1);
+          sbMetricsOutput.innerHTML = `<div class="text-rose-400">Total Internal Reflection (TIR)!</div><div>Critical Angle θ_c: <strong>${crit}°</strong></div>`;
+        }
+      }
+
+      // Model 3: Ideal Gas
+      else if (Sandbox.model === 'gas') {
+        const { N, T, vol } = Sandbox.params.gas;
+        const boxLeft = 40, boxTop = 40, boxH = 200;
+
+        sbCtx.strokeStyle = '#6366f1'; sbCtx.lineWidth = 3;
+        sbCtx.strokeRect(boxLeft, boxTop, vol, boxH);
+
+        if (Sandbox.isPlaying) {
+          Sandbox.particles.forEach(p => {
+            p.x += p.vx; p.y += p.vy;
+            if (p.x - p.r < boxLeft) { p.x = boxLeft + p.r; p.vx = -p.vx; }
+            if (p.x + p.r > boxLeft + vol) { p.x = boxLeft + vol - p.r; p.vx = -p.vx; }
+            if (p.y - p.r < boxTop) { p.y = boxTop + p.r; p.vy = -p.vy; }
+            if (p.y + p.r > boxTop + boxH) { p.y = boxTop + boxH - p.r; p.vy = -p.vy; }
+          });
+        }
+
+        sbCtx.fillStyle = '#f59e0b';
+        Sandbox.particles.forEach(p => {
+          sbCtx.beginPath(); sbCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); sbCtx.fill();
+        });
+
+        const pressure = ((N * T) / (vol * 20)).toFixed(2);
+        sbMetricsOutput.innerHTML = `<div>Calculated Pressure (P): <strong>${pressure} atm</strong></div><div>Temperature: <strong>${T} K</strong> | Particles: <strong>${N}</strong></div>`;
+      }
+
+      // Model 4: Trig Unit Circle
+      else if (Sandbox.model === 'trigCircle') {
+        const deg = Sandbox.params.trigCircle.deg;
+        const rad = (deg * Math.PI) / 180;
+        const cx = W / 2, cy = H / 2;
+        const R = Math.min(W, H) * 0.32;
+
+        sbCtx.strokeStyle = '#475569'; sbCtx.lineWidth = 2;
+        sbCtx.beginPath(); sbCtx.arc(cx, cy, R, 0, Math.PI * 2); sbCtx.stroke();
+
+        const px = cx + R * Math.cos(rad);
+        const py = cy - R * Math.sin(rad);
+
+        // Cos segment (Cyan)
+        sbCtx.strokeStyle = '#06b6d4'; sbCtx.lineWidth = 3;
+        sbCtx.beginPath(); sbCtx.moveTo(cx, cy); sbCtx.lineTo(px, cy); sbCtx.stroke();
+
+        // Sin segment (Rose)
+        sbCtx.strokeStyle = '#f43f5e'; sbCtx.lineWidth = 3;
+        sbCtx.beginPath(); sbCtx.moveTo(px, cy); sbCtx.lineTo(px, py); sbCtx.stroke();
+
+        // Radius
+        sbCtx.strokeStyle = '#fbbf24'; sbCtx.lineWidth = 2;
+        sbCtx.beginPath(); sbCtx.moveTo(cx, cy); sbCtx.lineTo(px, py); sbCtx.stroke();
+
+        sbMetricsOutput.innerHTML = `
+          <div class="text-cyan-400">cos(${deg}°) = <strong>${Math.cos(rad).toFixed(3)}</strong></div>
+          <div class="text-rose-400">sin(${deg}°) = <strong>${Math.sin(rad).toFixed(3)}</strong></div>
+        `;
+      }
+
+      requestAnimationFrame(runSandboxLoop);
+    }
+
+    // --- Onload Initialization ---
+    window.addEventListener('load', () => {
+      renderCategoryPills();
+      renderCards();
+      resizeSandboxCanvas();
+      switchSandboxModel('projectile');
+      requestAnimationFrame(runSandboxLoop);
+    });
+  </script>
+</body>
+</html>
